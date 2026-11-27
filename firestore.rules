@@ -1,0 +1,314 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true && request.auth.token.email is string;
+    }
+
+    function emailKey() {
+      return request.auth.token.email.lower().replace('[^a-z0-9]', '_');
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email.lower() == 'dannyjosue2306@gmail.com';
+    }
+
+    function memberDocPath() {
+      return /databases/$(database)/documents/teamMembers/$(emailKey());
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(memberDocPath()) &&
+        get(memberDocPath()).data.role == 'admin'
+      );
+    }
+
+    function isTeamMember() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(memberDocPath()) &&
+        get(memberDocPath()).data.role in ['admin', 'viewer']
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidMotorcycle(data) {
+      return data.keys().hasAll([
+          'brand', 'model', 'year', 'cc', 'category', 'vin', 'sku',
+          'color', 'location', 'stock', 'minStock', 'costPrice', 'salePrice',
+          'status', 'imageUrl', 'notes', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'brand', 'model', 'year', 'cc', 'category', 'vin', 'sku',
+          'color', 'location', 'stock', 'minStock', 'costPrice', 'salePrice',
+          'status', 'imageUrl', 'notes', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 60 &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 80 &&
+        data.year is int && data.year >= 1950 && data.year <= 2035 &&
+        data.cc is int && data.cc >= 0 && data.cc <= 10000 &&
+        data.category in ['Deportiva', 'Adventure', 'Montañera', 'Mensajera', 'Clásica', 'Scooter', 'Equipos de Fuerza', 'Motores Marinos'] &&
+        data.vin is string && data.vin.size() <= 40 &&
+        data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40 &&
+        data.color is string && data.color.size() <= 50 &&
+        data.location is string && data.location.size() <= 80 &&
+        data.stock is int && data.stock >= 0 && data.stock <= 10000 &&
+        data.minStock is int && data.minStock >= 0 && data.minStock <= 1000 &&
+        data.costPrice is number && data.costPrice >= 0 &&
+        data.salePrice is number && data.salePrice >= 0 &&
+        data.status in ['En Stock', 'Stock Bajo', 'Agotado', 'Reservada', 'En Taller'] &&
+        data.imageUrl is string && data.imageUrl.size() <= 250000 &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCatalogModel(data) {
+      return data.keys().hasAll([
+          'brand', 'model', 'year', 'cc', 'category', 'sku',
+          'salePrice', 'imageUrl', 'notes', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'brand', 'model', 'year', 'cc', 'category', 'sku',
+          'salePrice', 'imageUrl', 'notes', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 60 &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 80 &&
+        data.year is int && data.year >= 1950 && data.year <= 2035 &&
+        data.cc is int && data.cc >= 0 && data.cc <= 10000 &&
+        data.category in ['Deportiva', 'Adventure', 'Montañera', 'Mensajera', 'Clásica', 'Scooter', 'Equipos de Fuerza', 'Motores Marinos'] &&
+        data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40 &&
+        data.salePrice is number && data.salePrice >= 0 &&
+        data.imageUrl is string && data.imageUrl.size() <= 250000 &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMovement(data) {
+      return data.keys().hasAll([
+          'motorcycleId', 'motorcycleLabel', 'sku', 'type',
+          'delta', 'previousStock', 'newStock', 'note',
+          'createdBy', 'createdByEmail', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'motorcycleId', 'motorcycleLabel', 'sku', 'type',
+          'delta', 'previousStock', 'newStock', 'note',
+          'createdBy', 'createdByEmail', 'createdAt'
+        ]) &&
+        data.motorcycleId is string && data.motorcycleId.size() >= 1 && data.motorcycleId.size() <= 128 &&
+        data.motorcycleLabel is string && data.motorcycleLabel.size() >= 1 && data.motorcycleLabel.size() <= 150 &&
+        data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40 &&
+        data.type in ['Ingreso', 'Venta', 'Reserva', 'Taller', 'Ajuste', 'Creación', 'Eliminación', 'Traslado'] &&
+        data.delta is int && data.delta >= -10000 && data.delta <= 10000 &&
+        data.previousStock is int && data.previousStock >= 0 &&
+        data.newStock is int && data.newStock >= 0 &&
+        data.note is string && data.note.size() <= 300 &&
+        data.createdBy is string && data.createdBy == request.auth.uid &&
+        data.createdByEmail is string && data.createdByEmail.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSale(data) {
+      return data.keys().hasAll([
+          'motorcycleId', 'motorcycleLabel', 'sku', 'vin', 'color',
+          'warehouse', 'salesAgent', 'quantity', 'unitPrice', 'totalAmount',
+          'saleMonth', 'note', 'createdBy', 'createdByEmail', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'motorcycleId', 'motorcycleLabel', 'sku', 'vin', 'color',
+          'warehouse', 'salesAgent', 'quantity', 'unitPrice', 'totalAmount',
+          'saleMonth', 'note', 'createdBy', 'createdByEmail', 'createdAt'
+        ]) &&
+        data.motorcycleId is string && isValidId(data.motorcycleId) &&
+        data.motorcycleLabel is string && data.motorcycleLabel.size() >= 1 && data.motorcycleLabel.size() <= 150 &&
+        data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40 &&
+        data.vin is string && data.vin.size() <= 40 &&
+        data.color is string && data.color.size() <= 50 &&
+        data.warehouse is string && data.warehouse.size() >= 1 && data.warehouse.size() <= 80 &&
+        data.salesAgent is string && data.salesAgent.size() >= 1 && data.salesAgent.size() <= 80 &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 1000 &&
+        data.unitPrice is number && data.unitPrice >= 0 &&
+        data.totalAmount is number && data.totalAmount >= 0 &&
+        data.saleMonth is string && data.saleMonth.size() == 7 && data.saleMonth.matches('^\\d{4}-\\d{2}$') &&
+        data.note is string && data.note.size() <= 300 &&
+        data.createdBy is string && data.createdBy == request.auth.uid &&
+        data.createdByEmail is string && data.createdByEmail.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidTeamMember(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'addedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'role', 'addedBy', 'createdAt', 'updatedAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.role in ['admin', 'viewer'] &&
+        data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAppConfig(data) {
+      return data.keys().hasAll(['initialized', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['initialized', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.initialized is bool &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /motorcycles/{motorcycleId} {
+      allow get: if isValidId(motorcycleId) && isTeamMember();
+      allow list: if isTeamMember();
+
+      allow create: if isValidId(motorcycleId) &&
+        isAdmin() &&
+        isValidMotorcycle(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(motorcycleId) &&
+        isAdmin() &&
+        isValidMotorcycle(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'brand', 'model', 'year', 'cc', 'category', 'vin', 'sku',
+          'color', 'location', 'stock', 'minStock', 'costPrice', 'salePrice',
+          'status', 'imageUrl', 'notes', 'updatedBy', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(motorcycleId) && isAdmin();
+    }
+
+    match /catalogModels/{modelId} {
+      allow get: if isValidId(modelId) && isTeamMember();
+      allow list: if isTeamMember();
+
+      allow create: if isValidId(modelId) &&
+        isAdmin() &&
+        isValidCatalogModel(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(modelId) &&
+        isAdmin() &&
+        isValidCatalogModel(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'brand', 'model', 'year', 'cc', 'category', 'sku',
+          'salePrice', 'imageUrl', 'notes', 'updatedBy', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(modelId) && isAdmin();
+    }
+
+    match /movements/{movementId} {
+      allow get: if isValidId(movementId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(movementId) &&
+        isAdmin() &&
+        isValidMovement(incoming()) &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(movementId) && isAdmin();
+    }
+
+    match /sales/{saleId} {
+      allow get: if isValidId(saleId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(saleId) &&
+        isAdmin() &&
+        isValidSale(incoming()) &&
+        exists(/databases/$(database)/documents/motorcycles/$(incoming().motorcycleId)) &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(saleId) && isAdmin();
+    }
+
+    match /teamMembers/{memberId} {
+      allow get: if isValidId(memberId) && (
+        isAdmin() ||
+        (isVerifiedUser() && memberId == emailKey())
+      );
+      allow list: if isAdmin();
+
+      allow create: if isValidId(memberId) &&
+        isAdmin() &&
+        isValidTeamMember(incoming()) &&
+        memberId == incoming().email.lower().replace('[^a-z0-9]', '_') &&
+        incoming().addedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(memberId) &&
+        isAdmin() &&
+        isValidTeamMember(incoming()) &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().addedBy == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'role', 'addedBy', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(memberId) &&
+        isAdmin() &&
+        existing().email.lower() != 'dannyjosue2306@gmail.com';
+    }
+
+    match /appConfig/{configId} {
+      allow get: if isValidId(configId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(configId) &&
+        isAdmin() &&
+        isValidAppConfig(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(configId) &&
+        isAdmin() &&
+        isValidAppConfig(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'initialized', 'updatedBy', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}

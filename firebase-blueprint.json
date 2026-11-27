@@ -1,0 +1,218 @@
+{
+  "entities": {
+    "Motorcycle": {
+      "title": "Motorcycle",
+      "description": "A motorcycle model and stock unit record in Honda Occidente inventory.",
+      "type": "object",
+      "properties": {
+        "brand": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "model": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "year": { "type": "integer" },
+        "cc": { "type": "integer" },
+        "category": {
+          "type": "string",
+          "enum": ["Deportiva", "Adventure", "Montañera", "Mensajera", "Clásica", "Scooter", "Equipos de Fuerza", "Motores Marinos"]
+        },
+        "vin": { "type": "string", "maxLength": 40 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Número de motor (# Motor) o código de modelo" },
+        "color": { "type": "string", "maxLength": 50 },
+        "location": { "type": "string", "maxLength": 80 },
+        "stock": { "type": "integer" },
+        "minStock": { "type": "integer" },
+        "costPrice": { "type": "number" },
+        "salePrice": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["En Stock", "Stock Bajo", "Agotado", "Reservada", "En Taller"]
+        },
+        "imageUrl": { "type": "string", "maxLength": 250000 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brand",
+        "model",
+        "year",
+        "cc",
+        "category",
+        "vin",
+        "sku",
+        "color",
+        "location",
+        "stock",
+        "minStock",
+        "costPrice",
+        "salePrice",
+        "status",
+        "imageUrl",
+        "notes",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CatalogModel": {
+      "title": "CatalogModel",
+      "description": "Persistent dealership motorcycle catalog model that remains fixed even when physical warehouse stock reaches 0.",
+      "type": "object",
+      "properties": {
+        "brand": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "model": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "year": { "type": "integer" },
+        "cc": { "type": "integer" },
+        "category": {
+          "type": "string",
+          "enum": ["Deportiva", "Adventure", "Montañera", "Mensajera", "Clásica", "Scooter", "Equipos de Fuerza", "Motores Marinos"]
+        },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Número de motor (# Motor) de referencia" },
+        "salePrice": { "type": "number" },
+        "imageUrl": { "type": "string", "maxLength": 250000 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brand",
+        "model",
+        "year",
+        "cc",
+        "category",
+        "sku",
+        "salePrice",
+        "imageUrl",
+        "notes",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Movement": {
+      "title": "Movement",
+      "description": "Audit log entry for any motorcycle stock change or lifecycle event.",
+      "type": "object",
+      "properties": {
+        "motorcycleId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "motorcycleLabel": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "type": {
+          "type": "string",
+          "enum": ["Ingreso", "Venta", "Reserva", "Taller", "Ajuste", "Creación", "Eliminación", "Traslado"]
+        },
+        "delta": { "type": "integer" },
+        "previousStock": { "type": "integer" },
+        "newStock": { "type": "integer" },
+        "note": { "type": "string", "maxLength": 300 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdByEmail": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "motorcycleId",
+        "motorcycleLabel",
+        "sku",
+        "type",
+        "delta",
+        "previousStock",
+        "newStock",
+        "note",
+        "createdBy",
+        "createdByEmail",
+        "createdAt"
+      ]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Authorized dealership user with either admin or viewer role.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["admin", "viewer"] },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "role", "addedBy", "createdAt", "updatedAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Immutable motorcycle sale record with sales agent, warehouse, chassis, and monthly tracking.",
+      "type": "object",
+      "properties": {
+        "motorcycleId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "motorcycleLabel": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "vin": { "type": "string", "maxLength": 40 },
+        "color": { "type": "string", "maxLength": 50 },
+        "warehouse": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "salesAgent": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "quantity": { "type": "integer" },
+        "unitPrice": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "saleMonth": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^\\d{4}-\\d{2}$" },
+        "note": { "type": "string", "maxLength": 300 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdByEmail": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "motorcycleId",
+        "motorcycleLabel",
+        "sku",
+        "vin",
+        "color",
+        "warehouse",
+        "salesAgent",
+        "quantity",
+        "unitPrice",
+        "totalAmount",
+        "saleMonth",
+        "note",
+        "createdBy",
+        "createdByEmail",
+        "createdAt"
+      ]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Administrative initialization state flags for one-time clean start.",
+      "type": "object",
+      "properties": {
+        "initialized": { "type": "boolean" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["initialized", "updatedBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/motorcycles/{motorcycleId}": {
+      "schema": { "$ref": "#/entities/Motorcycle" },
+      "description": "Active motorcycle inventory units and stock levels."
+    },
+    "/catalogModels/{modelId}": {
+      "schema": { "$ref": "#/entities/CatalogModel" },
+      "description": "Fixed dealership motorcycle catalog models retained even when stock reaches 0."
+    },
+    "/movements/{movementId}": {
+      "schema": { "$ref": "#/entities/Movement" },
+      "description": "Stock movement audit log."
+    },
+    "/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/Sale" },
+      "description": "Dealership motorcycle sales log indexed by salesAgent and saleMonth."
+    },
+    "/teamMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Authorized Honda Occidente team members (up to 2 admins and 5 read-only guest viewers)."
+    },
+    "/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Administrative application initialization flags."
+    }
+  }
+}

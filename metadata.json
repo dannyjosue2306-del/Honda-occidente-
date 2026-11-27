@@ -1,0 +1,6 @@
+{
+  "name": "Control Honda Occidente",
+  "description": "Sistema de control de inventario, catálogo, traslados y ventas de motocicletas para Control Honda Occidente.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
